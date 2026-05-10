@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChatGPT 长链生成器</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <div class="status"><span class="dot"></span><span id="statusText">就绪</span></div>
+        <h1>快捷支付接口</h1>
+        <p>功能按键</p>
+      </div>
+    </header>
+
+    <section class="actions">
+      <button id="payBtn" class="action primary" type="button">
+        <span class="icon">💸</span><span>GoPay 支付</span>
+      </button>
+      <button id="clearBtn" class="action muted" type="button">
+        <span class="icon">🧹</span><span>清除Cookie</span>
+      </button>
+      <button id="tokenBtn" class="action token" type="button">
+        <span class="icon">🪪</span><span>Token</span>
+      </button>
+      <button id="qqBtn" class="action chat" type="button">
+        <span class="icon">💬</span><span>群聊</span>
+      </button>
+      <button id="addressBtn" class="action address" type="button">
+        <span class="icon">📍</span><span>美国地址</span>
+      </button>
+    </section>
+
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

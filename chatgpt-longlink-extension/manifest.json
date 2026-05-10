@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "ChatGPT 长链生成器",
+  "version": "1.4.0",
+  "description": "在浏览器右侧面板显示快捷支付和辅助功能。",
+  "permissions": [
+    "clipboardWrite",
+    "cookies",
+    "sidePanel",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://*.chatgpt.com/*",
+    "http://chatgpt.com/*",
+    "http://*.chatgpt.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "ChatGPT 长链生成器"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
+}
