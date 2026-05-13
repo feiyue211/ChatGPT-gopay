@@ -97,6 +97,7 @@ p {
 }
 
 .muted { background: linear-gradient(135deg, #334155, #64748b); }
+.paypal { color: #0f172a; background: linear-gradient(135deg, #dbeafe, #93c5fd); }
 .token { background: linear-gradient(135deg, #7c3aed, #a78bfa); }
 .chat { background: linear-gradient(135deg, #f97316, #fb7185); }
 .address { background: linear-gradient(135deg, #0891b2, #0f766e); }

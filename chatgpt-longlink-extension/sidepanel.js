@@ -8,6 +8,27 @@ const PAYLOAD = {
   promo_campaign: { promo_campaign_id: "plus-1-month-free", is_coupon_from_query_param: false },
   checkout_ui_mode: "hosted",
 };
+const PAYLOAD_DE = {
+  plan_name: "chatgptplusplan",
+  billing_details: { country: "DE", currency: "EUR" },
+  cancel_url: "https://chatgpt.com/#pricing",
+  promo_campaign: { promo_campaign_id: "plus-1-month-free", is_coupon_from_query_param: false },
+  checkout_ui_mode: "hosted",
+};
+const PAYLOAD_EU = {
+  plan_name: "chatgptplusplan",
+  billing_details: { country: "FR", currency: "EUR" },
+  cancel_url: "https://chatgpt.com/#pricing",
+  promo_campaign: { promo_campaign_id: "plus-1-month-free", is_coupon_from_query_param: false },
+  checkout_ui_mode: "hosted",
+};
+const PAYLOAD_GB = {
+  plan_name: "chatgptplusplan",
+  billing_details: { country: "GB", currency: "GBP" },
+  cancel_url: "https://chatgpt.com/#pricing",
+  promo_campaign: { promo_campaign_id: "plus-1-month-free", is_coupon_from_query_param: false },
+  checkout_ui_mode: "hosted",
+};
 
 const $ = (id) => document.getElementById(id);
 
@@ -48,32 +69,64 @@ async function fetchJson(url, options = {}) {
   return data;
 }
 
-async function getSessionToken() {
-  const data = await fetchJson("https://chatgpt.com/api/auth/session", { credentials: "include" });
-  const token = data?.accessToken;
-  if (!token) throw new Error("获取登录 Token 失败，请确认 ChatGPT 已登录。");
-  return token;
+async function getActiveChatGPTTab() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id || !/^https:\/\/chatgpt\.com\//i.test(tab.url || "")) {
+    throw new Error("请先打开并登录 https://chatgpt.com/，再点击按钮。");
+  }
+  return tab;
 }
 
-async function pay(button) {
+async function runInChatGPTPage(func, args = []) {
+  const tab = await getActiveChatGPTTab();
+  const [result] = await chrome.scripting.executeScript({
+    target: { tabId: tab.id },
+    world: "MAIN",
+    func,
+    args,
+  });
+
+  if (result?.result?.ok === false) {
+    throw new Error(result.result.error || "页面执行失败");
+  }
+  if (result?.result?.ok === true) return result.result.value;
+  return result?.result;
+}
+
+async function pay(button, payload = PAYLOAD, label = "GoPay") {
   button.disabled = true;
-  setStatus("GoPay 生成中", "busy");
+  setStatus(`${label} 生成中`, "busy");
   toast("正在生成支付链接...");
 
   try {
-    const token = await getSessionToken();
-    const data = await fetchJson("https://chatgpt.com/backend-api/payments/checkout", {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(PAYLOAD),
-    });
+    const hostedUrl = await runInChatGPTPage(async (checkoutPayload) => {
+      try {
+        const sessionResponse = await fetch("/api/auth/session", { credentials: "include" });
+        const session = await sessionResponse.json();
+        const token = session?.accessToken;
+        if (!token) throw new Error("获取登录 Token 失败，请确认 ChatGPT 已登录。");
 
-    const hostedUrl = data?.url || data?.stripe_hosted_url || data?.checkout_url;
-    if (!hostedUrl) throw new Error("未找到付款链接。");
+        const checkoutResponse = await fetch("/backend-api/payments/checkout", {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(checkoutPayload),
+        });
+        const data = await checkoutResponse.json().catch(() => ({}));
+        if (!checkoutResponse.ok) {
+          throw new Error(data?.error?.message || data?.message || checkoutResponse.statusText || "付款接口请求失败");
+        }
+
+        const hostedUrl = data?.url || data?.stripe_hosted_url || data?.checkout_url;
+        if (!hostedUrl) throw new Error("未找到付款链接。");
+        return { ok: true, value: hostedUrl };
+      } catch (error) {
+        return { ok: false, error: error?.message || "生成付款链接失败" };
+      }
+    }, [payload]);
 
     await copyText(hostedUrl);
     setStatus("链接已复制", "ok");
@@ -90,7 +143,16 @@ async function pay(button) {
 async function getToken() {
   setStatus("获取 Token 中", "busy");
   try {
-    const token = await getSessionToken();
+    const token = await runInChatGPTPage(async () => {
+      try {
+        const response = await fetch("/api/auth/session", { credentials: "include" });
+        const data = await response.json();
+        if (!data?.accessToken) throw new Error("获取失败，请确认 ChatGPT 已登录。");
+        return { ok: true, value: data.accessToken };
+      } catch (error) {
+        return { ok: false, error: error?.message || "Token 获取失败" };
+      }
+    });
     await copyText(token);
     setStatus("Token 已复制", "ok");
     toast("AccessToken 已复制。");
@@ -118,7 +180,10 @@ async function clearCookies(button) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  $("payBtn").addEventListener("click", (event) => pay(event.currentTarget));
+  $("payBtn").addEventListener("click", (event) => pay(event.currentTarget, PAYLOAD, "GoPay"));
+  $("paypalDeBtn").addEventListener("click", (event) => pay(event.currentTarget, PAYLOAD_DE, "PayPal DE"));
+  $("paypalEuBtn").addEventListener("click", (event) => pay(event.currentTarget, PAYLOAD_EU, "PayPal EU"));
+  $("paypalUkBtn").addEventListener("click", (event) => pay(event.currentTarget, PAYLOAD_GB, "PayPal UK"));
   $("clearBtn").addEventListener("click", (event) => clearCookies(event.currentTarget));
   $("tokenBtn").addEventListener("click", getToken);
   $("qqBtn").addEventListener("click", () => chrome.tabs.create({ url: QQ_LINK }));
