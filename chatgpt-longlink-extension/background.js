@@ -11,9 +11,8 @@ function isChatGPTCookie(cookie) {
 
 function cookieUrl(cookie) {
   const domain = cookie.domain.replace(/^\./, "");
-  const scheme = cookie.secure ? "https" : "http";
   const path = cookie.path && cookie.path.startsWith("/") ? cookie.path : "/";
-  return `${scheme}://${domain}${path}`;
+  return `https://${domain}${path}`;
 }
 
 async function clearChatGPTCookies() {

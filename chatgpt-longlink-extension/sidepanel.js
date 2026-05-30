@@ -52,6 +52,15 @@ async function copyText(text) {
   await navigator.clipboard.writeText(String(text || ""));
 }
 
+function isSafeUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:";
+  } catch (_) {
+    return false;
+  }
+}
+
 async function fetchJson(url, options = {}) {
   const response = await fetch(url, options);
   const text = await response.text();
@@ -128,6 +137,9 @@ async function pay(button, payload = PAYLOAD, label = "GoPay") {
       }
     }, [payload]);
 
+    if (!isSafeUrl(hostedUrl)) {
+      throw new Error("返回的支付链接不安全，已阻止打开。");
+    }
     await copyText(hostedUrl);
     setStatus("链接已复制", "ok");
     toast("长链接已复制，正在打开...");
