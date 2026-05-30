@@ -33,7 +33,6 @@
 | `tabs` | 打开支付链接、QQ 群链接和美国地址生成器页面。 |
 | `https://chatgpt.com/*` | 读取当前 ChatGPT 登录会话并调用支付接口。 |
 | `https://*.chatgpt.com/*` | 兼容 ChatGPT 子域名 Cookie 清理。 |
-| `http://chatgpt.com/*` / `http://*.chatgpt.com/*` | 兼容非 HTTPS Cookie 清理场景。 |
 
 ## 隐私说明
 

@@ -12,10 +12,11 @@
   ],
   "host_permissions": [
     "https://chatgpt.com/*",
-    "https://*.chatgpt.com/*",
-    "http://chatgpt.com/*",
-    "http://*.chatgpt.com/*"
+    "https://*.chatgpt.com/*"
   ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'"
+  },
   "background": {
     "service_worker": "background.js"
   },
@@ -30,6 +31,7 @@
       "run_at": "document_start"
     }
   ],
+  "minimum_chrome_version": "116",
   "action": {
     "default_title": "ChatGPT 长链生成器"
   },
